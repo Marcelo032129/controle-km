@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <meta name="theme-color" content="#1a1a2e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Controle KM">
+  <title>Controle de KM</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f0f0f5; min-height: 100vh; }
+
+    .header { background: #1a1a2e; padding: 52px 20px 18px; }
+    .header h1 { color: #fff; font-size: 22px; font-weight: 600; }
+    .header p { color: rgba(255,255,255,.5); font-size: 13px; margin-top: 3px; }
+
+    .content { padding: 16px; display: flex; flex-direction: column; gap: 14px; max-width: 480px; margin: 0 auto; }
+
+    .card { background: #fff; border-radius: 14px; padding: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+    .card-title { font-size: 11px; color: #999; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 12px; }
+
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 12px; color: #666; margin-bottom: 5px; }
+    input[type=date], input[type=number] {
+      width: 100%; background: #f7f7f9; border: 1px solid #e5e5ea;
+      border-radius: 10px; padding: 11px 13px; font-size: 15px; color: #1a1a2e;
+      font-family: inherit; outline: none; -webkit-appearance: none;
+    }
+    input:focus { border-color: #4f8ef7; box-shadow: 0 0 0 3px rgba(79,142,247,.12); }
+
+    .btn { width: 100%; background: #1a1a2e; color: #fff; border: none; border-radius: 11px; padding: 14px; font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit; letter-spacing: .01em; }
+    .btn:active { transform: scale(.98); opacity: .9; }
+
+    .progress-card { background: #fff; border-radius: 14px; padding: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+    .prog-top { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 12px; }
+    .prog-km { font-size: 30px; font-weight: 700; color: #1a1a2e; }
+    .prog-km small { font-size: 15px; font-weight: 400; color: #999; }
+    .prog-meta { font-size: 12px; color: #999; text-align: right; line-height: 1.6; }
+    .prog-meta strong { color: #1a1a2e; font-weight: 600; }
+
+    .track { height: 18px; background: #f0f0f5; border-radius: 99px; overflow: hidden; margin-bottom: 7px; }
+    .fill { height: 100%; border-radius: 99px; transition: width .6s cubic-bezier(.4,0,.2,1); background: #4f8ef7; min-width: 0; }
+    .fill.warn { background: #f5a623; }
+    .fill.done { background: #34c759; }
+    .prog-labels { display: flex; justify-content: space-between; font-size: 11px; color: #aaa; }
+
+    .alert-box { border-radius: 12px; padding: 13px 15px; display: flex; gap: 10px; align-items: flex-start; }
+    .alert-box.info { background: #eef4ff; border: 1px solid #c5d8ff; }
+    .alert-box.warn { background: #fff8e1; border: 1px solid #ffd54f; }
+    .alert-box.ok   { background: #e8f5e9; border: 1px solid #a5d6a7; }
+    .alert-box.err  { background: #fff0f0; border: 1px solid #ffcdd2; }
+    .alert-icon { font-size: 20px; flex-shrink: 0; }
+    .alert-title { font-size: 14px; font-weight: 600; color: #1a1a2e; }
+    .alert-sub { font-size: 12px; color: #555; margin-top: 3px; line-height: 1.5; }
+
+    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .stat { background: #f7f7f9; border-radius: 10px; padding: 11px 13px; }
+    .stat-val { font-size: 19px; font-weight: 700; color: #1a1a2e; }
+    .stat-lbl { font-size: 11px; color: #999; margin-top: 2px; }
+
+    .hist-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .hist-list { display: flex; flex-direction: column; gap: 8px; }
+    .hist-item { display: flex; align-items: center; gap: 10px; background: #f7f7f9; border-radius: 9px; padding: 10px 12px; }
+    .hist-dot { width: 9px; height: 9px; border-radius: 50%; background: #4f8ef7; flex-shrink: 0; }
+    .hist-date { font-size: 13px; color: #888; min-width: 68px; }
+    .hist-km { font-size: 14px; font-weight: 600; color: #1a1a2e; flex: 1; }
+    .hist-delta { font-size: 12px; color: #aaa; }
+    .hist-del { background: none; border: none; color: #ff3b30; font-size: 18px; cursor: pointer; padding: 0 0 0 4px; line-height: 1; }
+
+    .btn-clear { background: none; border: 1px solid #e5e5ea; border-radius: 8px; padding: 6px 11px; font-size: 12px; color: #888; cursor: pointer; font-family: inherit; }
+    .btn-clear:active { background: #f0f0f5; }
+
+    .empty { text-align: center; padding: 16px; color: #bbb; font-size: 13px; }
+
+    .section-hidden { display: none; }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Controle de KM</h1>
+  <p>Meta: 1.350 km para troca de óleo</p>
+</div>
+
+<div class="content">
+
+  <div class="card">
+    <div class="card-title">Adicionar registro</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Data</label>
+        <input type="date" id="iDate">
+      </div>
+      <div class="form-group">
+        <label>Quilometragem</label>
+        <input type="number" id="iKm" placeholder="Ex: 45000" min="0">
+      </div>
+    </div>
+    <button class="btn" onclick="addEntry()">+ Adicionar registro</button>
+  </div>
+
+  <div id="alertSection" class="section-hidden"></div>
+
+  <div id="progressSection" class="progress-card section-hidden">
+    <div class="prog-top">
+      <div>
+        <div style="font-size:11px;color:#aaa;text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px">Total percorrido</div>
+        <div class="prog-km"><span id="pTotal">0</span> <small>km</small></div>
+      </div>
+      <div class="prog-meta">
+        Meta: 1.350 km<br>
+        <strong id="pRestante"></strong>
+      </div>
+    </div>
+    <div class="track"><div class="fill" id="pFill" style="width:0%"></div></div>
+    <div class="prog-labels"><span>0</span><span id="pPct">0%</span><span>1.350 km</span></div>
+  </div>
+
+  <div id="statsSection" class="card section-hidden">
+    <div class="card-title">Estatísticas</div>
+    <div class="stats-grid">
+      <div class="stat"><div class="stat-val" id="sRegistros">0</div><div class="stat-lbl">Registros</div></div>
+      <div class="stat"><div class="stat-val" id="sDias">—</div><div class="stat-lbl">Dias monitorados</div></div>
+      <div class="stat"><div class="stat-val" id="sMedia">—</div><div class="stat-lbl">km por dia</div></div>
+      <div class="stat"><div class="stat-val" id="sPrevisao">—</div><div class="stat-lbl">Previsão da meta</div></div>
+    </div>
+  </div>
+
+  <div id="histSection" class="card section-hidden">
+    <div class="hist-header">
+      <div class="card-title" style="margin:0">Histórico</div>
+      <button class="btn-clear" onclick="clearAll()">Limpar tudo</button>
+    </div>
+    <div class="hist-list" id="histList"></div>
+  </div>
+
+</div>
+
+<script>
+const META = 1350;
+let entries = [];
+try { entries = JSON.parse(localStorage.getItem('km_entries') || '[]'); } catch(e) {}
+
+function save() {
+  try { localStorage.setItem('km_entries', JSON.stringify(entries)); } catch(e) {}
+}
+
+function show(id, visible) {
+  document.getElementById(id).className = visible ? (id === 'progressSection' ? 'progress-card' : 'card') : 'section-hidden';
+}
+
+function setAlert(type, icon, title, sub) {
+  const s = document.getElementById('alertSection');
+  s.className = '';
+  s.innerHTML = `<div class="alert-box ${type}"><div class="alert-icon">${icon}</div><div><div class="alert-title">${title}</div><div class="alert-sub">${sub}</div></div></div>`;
+}
+
+function addEntry() {
+  const d = document.getElementById('iDate').value;
+  const k = parseFloat(document.getElementById('iKm').value);
+
+  if (!d || isNaN(k) || k < 0) {
+    setAlert('err', '⚠️', 'Campos incompletos', 'Preencha a data e a quilometragem corretamente.');
+    document.getElementById('alertSection').className = '';
+    return;
+  }
+
+  if (entries.length > 0) {
+    const sorted = [...entries].sort((a, b) => a.date.localeCompare(b.date));
+    const last = sorted[sorted.length - 1];
+    if (k < last.km) {
+      setAlert('err', '⚠️', 'Quilometragem inválida', 'O valor informado é menor que o último registro (' + last.km.toLocaleString('pt-BR') + ' km).');
+      document.getElementById('alertSection').className = '';
+      return;
+    }
+  }
+
+  entries.push({ date: d, km: k });
+  entries.sort((a, b) => a.date.localeCompare(b.date));
+  save();
+  document.getElementById('iKm').value = '';
+  render();
+}
+
+function deleteEntry(idx) {
+  entries.splice(idx, 1);
+  save();
+  render();
+}
+
+function clearAll() {
+  if (!confirm('Apagar todos os registros?')) return;
+  entries = [];
+  save();
+  render();
+}
+
+function render() {
+  if (entries.length === 0) {
+    document.getElementById('alertSection').className = 'section-hidden';
+    show('progressSection', false);
+    show('statsSection', false);
+    show('histSection', false);
+    return;
+  }
+
+  const first = entries[0];
+  const last = entries[entries.length - 1];
+  const total = last.km - first.km;
+  const pct = Math.min((total / META) * 100, 100);
+  const restante = Math.max(META - total, 0);
+
+  show('progressSection', true);
+  document.getElementById('pTotal').textContent = total.toLocaleString('pt-BR');
+  document.getElementById('pRestante').textContent = restante > 0
+    ? restante.toLocaleString('pt-BR') + ' km restantes'
+    : 'Meta atingida!';
+  document.getElementById('pPct').textContent = Math.round(pct) + '%';
+
+  const fill = document.getElementById('pFill');
+  fill.style.width = pct + '%';
+  fill.className = 'fill' + (pct >= 100 ? ' done' : pct >= 75 ? ' warn' : '');
+
+  const today = new Date();
+  const firstDate = new Date(first.date + 'T00:00:00');
+  const dias = Math.max(Math.round((today - firstDate) / 86400000), 1);
+  const mediaN = total > 0 ? total / dias : 0;
+  const mediaStr = mediaN > 0 ? mediaN.toFixed(1) + ' km' : '—';
+
+  let previsao = '—';
+  if (mediaN > 0 && restante > 0) {
+    const dr = Math.round(restante / mediaN);
+    const dp = new Date(today.getTime() + dr * 86400000);
+    previsao = dp.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+  } else if (restante === 0) {
+    previsao = 'Atingida';
+  }
+
+  show('statsSection', true);
+  document.getElementById('sRegistros').textContent = entries.length;
+  document.getElementById('sDias').textContent = dias;
+  document.getElementById('sMedia').textContent = mediaStr;
+  document.getElementById('sPrevisao').textContent = previsao;
+
+  document.getElementById('alertSection').className = '';
+  if (pct >= 100) {
+    setAlert('ok', '✅', 'Hora de trocar o óleo!',
+      'Você rodou ' + total.toLocaleString('pt-BR') + ' km. Meta de 1.350 km atingida!');
+  } else if (pct >= 75) {
+    setAlert('warn', '⚠️', 'Atenção — ' + Math.round(pct) + '% da meta',
+      'Faltam apenas ' + restante.toLocaleString('pt-BR') + ' km. Previsão: ' + previsao + '.');
+  } else {
+    setAlert('info', 'ℹ️', Math.round(pct) + '% percorrido',
+      'Faltam ' + restante.toLocaleString('pt-BR') + ' km para a próxima troca.');
+  }
+
+  show('histSection', true);
+  const list = document.getElementById('histList');
+  list.innerHTML = '';
+  if (entries.length === 0) {
+    list.innerHTML = '<div class="empty">Nenhum registro ainda.</div>';
+    return;
+  }
+  [...entries].reverse().forEach((e, i, arr) => {
+    const origIdx = entries.length - 1 - i;
+    const prev = arr[i + 1];
+    const delta = prev ? (e.km - prev.km) : null;
+    const dFmt = new Date(e.date + 'T00:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' });
+    const div = document.createElement('div');
+    div.className = 'hist-item';
+    div.innerHTML = `
+      <div class="hist-dot"></div>
+      <div class="hist-date">${dFmt}</div>
+      <div class="hist-km">${e.km.toLocaleString('pt-BR')} km</div>
+      <div class="hist-delta">${delta !== null ? '+' + delta.toLocaleString('pt-BR') + ' km' : 'início'}</div>
+      <button class="hist-del" onclick="deleteEntry(${origIdx})" title="Remover">×</button>
+    `;
+    list.appendChild(div);
+  });
+}
+
+render();
+</script>
+</body>
+</html>
